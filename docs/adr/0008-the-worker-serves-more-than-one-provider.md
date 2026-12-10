@@ -78,10 +78,18 @@ One model id at OpenRouter is served by many endpoints, whose input prices sprea
 better than 12x (roughly $0.035 to $0.44 per million) and whose quantizations run
 down to int4. Left alone the router optimises for throughput and may land
 anywhere in that range. So `sort: price` takes the cheap end, and `quantizations`
-sets a floor at int8. The floor is not frugality in reverse — this prompt asks
-for three essays of zh-TW prose plus per-line alignment, where quantization
-damage shows up as quietly worse writing rather than as an error any test could
-catch.
+sets a floor that excludes everything 4-bit. The floor is not frugality in
+reverse — this prompt asks for three essays of zh-TW prose plus per-line
+alignment, where quantization damage shows up as quietly worse writing rather
+than as an error any test could catch.
+
+Whether an endpoint that declares **no** quantization is allowed depends on the
+model. Closed-weight vendors (Google, Anthropic, OpenAI) publish none, so all of
+their endpoints are listed as `unknown`, and a floor that excluded `unknown` would
+leave OpenRouter nowhere to route them. It is therefore admitted by default, which
+is what lets a model be enabled in `llm_models` with no registry entry. An
+open-weight model should be registered with the declared-only list, as DeepSeek is,
+because there an `unknown` endpoint may be a 4-bit copy that does not say so.
 
 `max_tool_calls` is pinned for the same reason: OpenRouter's default is 30, which
 is thirty billable searches on a single song.

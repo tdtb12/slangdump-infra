@@ -5,7 +5,7 @@ Translator. Spring reads it when a Post is created, keys the Song on it, and
 sends `provider` and `model` in the `/api/v1/process` body. The worker looks the
 model up in its own `MODEL_CONFIGS` registry, dials exactly that model, and
 echoes back the one it resolved. Switching is a Flyway migration run as
-`release_command`.
+`release_command`, or the same two statements run by hand (see Consequences).
 
 Two things decided the Translator before this, and nothing reconciled them.
 Spring read `ai.model.provider` / `ai.model.model` from configuration and wrote
@@ -66,6 +66,16 @@ registry entry for the previous model. Dropping an entry the moment it stops
 being active would trade that away, and would also strand any Song still
 `PENDING` at the moment of a switch, since those complete under their own
 Translator rather than the active one.
+
+**Switching by hand is allowed.** Spring reads the enabled row on every Post, so
+running the disable and the enable in one transaction takes effect immediately,
+with no deploy. The worker runs a model it has no registry entry for on its
+family's defaults: Gemini 3.x and later under `google`, and any `vendor/model` id
+under `openrouter`. What is given up is what a migration provides: the review, the
+record in git, and the guard against leaving no Translator enabled. A model that
+stays should still get a registry entry. Because the enabled row can change
+outside Flyway, a later switch migration must disable whatever is enabled rather
+than name the row it expects.
 
 **The rollout has to be worker-first, with no overlap.** Pydantic ignores fields
 it does not know, so a new Spring against an old worker would key Songs to the
